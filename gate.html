@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkNav Gate Pass</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-access-code="{{ access_code }}">
+    <main class="app-shell gate-shell">
+        <section class="card gate-card">
+            <div class="eyebrow">PARKNAV BOOKING PASS</div>
+            <h1>Gate check</h1>
+            <p id="gateMessage" class="message" role="status">Checking pass...</p>
+
+            <div id="gateDetails" class="hidden">
+                <h2 id="gateParkingName"></h2>
+                <p id="gateAddress"></p>
+                <p id="gateVehicle"></p>
+                <p id="gateBay"></p>
+                <p id="gateTime"></p>
+                <p id="gateStatus"></p>
+
+                <div class="gate-actions">
+                    <button id="gateEntry" class="primary-btn full-width hidden" type="button">
+                        Confirm vehicle entry
+                    </button>
+                    <button id="gateExit" class="primary-btn full-width hidden" type="button">
+                        Confirm vehicle exit
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='gate.js') }}" defer></script>
+</body>
+</html>

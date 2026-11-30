@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>
+        ParkNav - Smart Parking
+    </title>
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com">
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap"
+        rel="stylesheet">
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body
+    class="{{ 'parking-detail-page' if parking_id is defined else '' }}"
+    data-parking-id="{{ parking_id|default('') }}">
+
+<div class="app-shell">
+
+    <!-- ================================================= -->
+    <!-- HEADER -->
+    <!-- ================================================= -->
+
+    <header class="topbar">
+
+        <div class="brand">
+
+            <div class="brand-mark">
+                P
+            </div>
+
+            <div>
+                <h1>
+                    ParkNav
+                </h1>
+
+                <p>
+                    Smart Parking
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="top-status">
+
+            <span id="clock">
+                --
+            </span>
+
+            <span class="status-dot"></span>
+
+            <span>
+                SYSTEM ONLINE
+            </span>
+
+        </div>
+
+    </header>
+
+
+    <!-- ================================================= -->
+    <!-- NAVIGATION -->
+    <!-- ================================================= -->
+
+    <nav class="nav">
+
+        <button
+            class="nav-btn active"
+            data-view="driverView">
+
+            Car owner
+
+        </button>
+
+
+        <button
+            class="nav-btn"
+            data-view="ownerView">
+
+            Parking owner
+
+        </button>
+
+
+        <div class="nav-spacer"></div>
+
+
+        <button
+            id="authButton"
+            class="nav-login">
+
+            Login / Register
+
+        </button>
+
+        <button
+            id="logoutButton"
+            class="nav-login hidden"
+            data-action="logout"
+            type="button">
+
+            Log out
+
+        </button>
+
+    </nav>
+
+
+    <!-- ================================================= -->
+    <!-- DRIVER VIEW -->
+    <!-- ================================================= -->
+
+    <main>
+
+    <section
+        id="driverView"
+        class="view">
+
+
+        <!-- HERO -->
+
+        <div class="hero card">
+
+            <div class="hero-copy">
+
+                <div class="eyebrow">
+                    VERIFIED PARKING NETWORK
+                </div>
+
+                <h2>
+                    Park with confidence,
+                    wherever you are.
+                </h2>
+
+                <p>
+                    Browse nearby parking, compare
+                    availability and prices, reserve
+                    a verified spot and get directions
+                    straight to your parking.
+                </p>
+
+            </div>
+
+
+            <div class="hero-badge">
+
+                <div class="badge-check">
+                    ✓
+                </div>
+
+                <div>
+                    <strong>
+                        Verified listings
+                    </strong>
+
+                    <span>
+                        Owner documents reviewed
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SEARCH -->
+
+        <div class="search-card card">
+
+            <div class="search-main">
+
+                <span class="search-icon">
+                    ⌕
+                </span>
+
+                <input
+                    id="locationSearch"
+                    type="text"
+                    placeholder="Search area, landmark or parking name">
+
+                <button
+                    id="searchBtn"
+                    class="primary-btn">
+
+                    Find parking
+
+                </button>
+
+            </div>
+
+            <div class="filters">
+
+                <label>
+                    Vehicle
+
+                    <select id="driverType">
+
+                        <option value="car">
+                            Car
+                        </option>
+
+                        <option value="bike">
+                            Bike
+                        </option>
+
+                    </select>
+
+                </label>
+
+                <label>
+                    Need EV charging?
+
+                    <select id="driverCharging">
+                        <option value="no">
+                            No
+                        </option>
+                        <option value="yes">
+                            Yes
+                        </option>
+                    </select>
+
+                </label>
+
+
+                <label>
+                    Sort
+
+                    <select id="sortParking">
+
+                        <option value="price">
+                            Lowest price
+                        </option>
+
+                        <option value="rating">
+                            Highest rated
+                        </option>
+
+                        <option value="name">
+                            Name
+                        </option>
+
+                        <option value="distance" disabled>
+                            Nearest to me
+                        </option>
+
+                    </select>
+
+                </label>
+
+            </div>
+
+        </div>
+
+        <div class="parking-insights-grid driver-insights-grid">
+        <section class="nearby-map-card card" aria-labelledby="driverMapHeading">
+            <div class="nearby-map-heading">
+                <div>
+                    <div class="eyebrow">NEARBY PARKING</div>
+                    <h2 id="driverMapHeading">Parking around you</h2>
+                </div>
+                <button
+                    id="nearbyParkingButton"
+                    class="secondary-btn"
+                    type="button">
+                    Find parking near me
+                </button>
+            </div>
+            <div
+                id="driverMap"
+                class="driver-map"
+                role="application"
+                aria-label="Map showing your live location and nearby registered parking">
+            </div>
+            <p id="nearbyLocationStatus" class="location-status" role="status" aria-live="polite">
+                Location is off. Choose “Find parking near me” to show your live location.
+            </p>
+            <div class="map-legend" aria-label="Map marker legend">
+                <span><i class="map-legend-dot driver"></i>Your location</span>
+                <span><i class="map-legend-dot approved"></i>Approved parking</span>
+                <span><i class="map-legend-dot pending"></i>Pending approval</span>
+            </div>
+        </section>
+        <section class="card driver-analytics-card" aria-labelledby="driverAnalyticsHeading">
+            <div class="owner-insight-heading">
+                <div>
+                    <div class="eyebrow">PARKING DEMAND</div>
+                    <h2 id="driverAnalyticsHeading">When parking gets busy</h2>
+                </div>
+                <label class="analytics-filter">
+                    <span class="sr-only">Choose a parking location</span>
+                    <select id="driverCrowdParkingFilter" aria-label="Filter crowd patterns by parking location">
+                        <option value="">All approved parking</option>
+                    </select>
+                </label>
+            </div>
+            <p id="driverCrowdAnalyticsSummary" class="analytics-summary" role="status" aria-live="polite">
+                Loading parking demand patterns…
+            </p>
+            <div id="driverCrowdCharts" class="owner-analytics-charts"></div>
+            <p class="analytics-footnote">
+                Aggregated booking-hour estimates for approved parking only; this is not live occupancy and includes no driver details.
+            </p>
+        </section>
+        </div>
+
+
+        <!-- PARKING LIST -->
+
+        <div class="section-heading">
+
+            <div>
+
+                <div class="eyebrow">
+                    AVAILABLE PARKING
+                </div>
+
+                <h2>
+                    Choose a parking area
+                </h2>
+
+            </div>
+
+            <span
+                id="resultCount"
+                class="muted">
+                Loading...
+            </span>
+
+        </div>
+
+
+        <div
+            id="parkingList"
+            class="parking-grid">
+        </div>
+
+
+        <!-- DETAIL -->
+
+        <section
+            id="detailPanel"
+            class="detail-panel card hidden">
+        </section>
+
+
+        <!-- BOOKINGS -->
+
+        <div class="two-column">
+
+            <section class="card">
+
+                <div class="section-title">
+
+                    <div>
+
+                        <div class="eyebrow">
+                            YOUR ACTIVITY
+                        </div>
+
+                        <h2>
+                            My bookings
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div id="bookingList">
+
+                    <div class="empty">
+                        Login as a driver to view your bookings.
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="card" id="driverProfileCard">
+
+                <div class="eyebrow">
+                    DRIVER ACCOUNT
+                </div>
+
+                <h2>
+                    Profile & verification
+                </h2>
+
+                <p id="driverProfileSignedOut" class="small-note">
+                    Log in as a driver to manage your details.
+                </p>
+
+                <form id="driverProfileForm" class="hidden">
+
+                    <label>
+                        Full name
+                        <input id="profileName" type="text" maxlength="100" required>
+                    </label>
+
+                    <label>
+                        Account email (read-only)
+                        <input id="profileEmail" type="email" readonly>
+                    </label>
+
+                    <label>
+                        Phone number
+                        <input id="profilePhone" type="tel" autocomplete="tel">
+                    </label>
+
+                    <label>
+                        Registered vehicle number
+                        <input id="profileVehicle" type="text" maxlength="16" required>
+                    </label>
+
+                    <button class="primary-btn full-width" type="submit">
+                        Save driver details
+                    </button>
+                </form>
+
+                <button
+                    id="editDriverProfile"
+                    class="secondary-btn full-width hidden"
+                    type="button">
+                    Edit driver details
+                </button>
+
+                <div id="driverVerificationPanel" class="verification-box hidden">
+                    <div class="verification-icon">✓</div>
+                    <div>
+                        <strong>Government verification status</strong>
+                        <p id="driverVerificationStatus">Not submitted</p>
+                        <p class="small-note">
+                            This prototype records a verification request only.
+                            It does not collect ID numbers or documents, connect
+                            to a government service, or route requests to a reviewer.
+                        </p>
+                    </div>
+                </div>
+
+                <button
+                    id="requestDriverVerification"
+                    class="secondary-btn full-width hidden"
+                    type="button">
+                    Request verification review
+                </button>
+
+                <div id="driverProfileMessage" class="message" role="status"></div>
+            </section>
+
+        </div>
+
+
+        <!-- BOOKING CONFIRMATION -->
+
+        <section
+            id="bookingConfirmation"
+            class="booking-confirmation hidden">
+        </section>
+
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- OWNER VIEW -->
+    <!-- ================================================= -->
+
+    <section
+        id="ownerView"
+        class="view hidden">
+
+
+        <div class="hero card">
+
+            <div class="hero-copy">
+
+                <div class="eyebrow">
+                    PARKING OWNER PORTAL
+                </div>
+
+                <h2>
+                    Turn unused parking
+                    into a trusted booking space.
+                </h2>
+
+                <p>
+                    Register a hotel, commercial lot,
+                    private parking area or other
+                    legitimate parking space.
+                </p>
+
+            </div>
+
+
+            <div class="hero-badge">
+
+                <div class="badge-check">
+                    ✓
+                </div>
+
+                <div>
+
+                    <strong>
+                        Safety-first onboarding
+                    </strong>
+
+                    <span>
+                        Review status shown for each location
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="stats-grid owner-stats-grid" aria-label="Owner portfolio summary">
+
+            <div class="stat card">
+                <span>Registered locations</span>
+                <strong id="ownerStatLocations">0</strong>
+            </div>
+
+            <div class="stat card">
+                <span>Total capacity</span>
+                <strong id="ownerStatCapacity">0</strong>
+            </div>
+
+            <div class="stat card">
+                <span>Available now</span>
+                <strong id="ownerStatAvailable">0</strong>
+            </div>
+
+            <div class="stat card">
+                <span>Active bookings</span>
+                <strong id="ownerStatBookings">0</strong>
+            </div>
+
+            <div class="stat card">
+                <span>Pending review</span>
+                <strong id="ownerStatPending">0</strong>
+            </div>
+
+        </div>
+
+        <div class="parking-insights-grid owner-insights-grid">
+            <section class="card owner-map-card" aria-labelledby="ownerMapHeading">
+                <div class="owner-insight-heading">
+                    <div>
+                        <div class="eyebrow">YOUR LOCATIONS</div>
+                        <h2 id="ownerMapHeading">Parking map</h2>
+                    </div>
+                </div>
+                <div
+                    id="ownerLocationsMap"
+                    class="owner-locations-map"
+                    role="application"
+                    aria-label="Map showing your registered parking locations">
+                </div>
+                <p id="ownerMapStatus" class="location-status" role="status" aria-live="polite">
+                    Your registered parking locations will appear here.
+                </p>
+            </section>
+
+            <section class="card owner-analytics-card" aria-labelledby="ownerAnalyticsHeading">
+                <div class="owner-insight-heading">
+                    <div>
+                        <div class="eyebrow">BOOKING INSIGHTS</div>
+                        <h2 id="ownerAnalyticsHeading">When your parking is busiest</h2>
+                    </div>
+                    <label class="analytics-filter">
+                        <span class="sr-only">Choose a parking location</span>
+                        <select id="ownerAnalyticsParkingFilter" aria-label="Filter analytics by parking location">
+                            <option value="">All locations</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="ownerAnalyticsSummary" class="analytics-summary" role="status" aria-live="polite">
+                    Loading booking patterns…
+                </p>
+                <div id="ownerAnalyticsCharts" class="owner-analytics-charts"></div>
+                <p class="analytics-footnote">
+                    Estimates use booked parking hours (actual check-in/out when available); demo data is not included.
+                </p>
+            </section>
+        </div>
+
+        <section class="card owner-locations-panel">
+            <div class="owner-locations-heading">
+                <div>
+                    <div class="eyebrow">YOUR PORTFOLIO</div>
+                    <h2>Manage parking locations</h2>
+                </div>
+                <button
+                    id="addOwnerParkingButton"
+                    type="button"
+                    class="primary-btn">
+                    Add parking location
+                </button>
+            </div>
+            <div id="ownerDashboardMessage" class="message" role="status"></div>
+            <div id="ownerList" class="owner-location-grid"></div>
+        </section>
+
+        <section id="ownerQrScannerCard" class="card owner-qr-scanner hidden" aria-labelledby="ownerQrScannerTitle">
+            <div class="owner-qr-scanner-heading">
+                <div>
+                    <div class="eyebrow">ARRIVAL AND CHECKOUT</div>
+                    <h2 id="ownerQrScannerTitle">Scan driver booking QR</h2>
+                </div>
+                <button id="ownerQrScannerClose" class="secondary-btn" type="button">Close</button>
+            </div>
+            <p id="ownerQrScannerMessage" class="message" role="status" aria-live="polite">
+                First scan starts the session. Scan the same QR when the driver leaves to calculate the final charge.
+            </p>
+            <video id="ownerQrVideo" class="owner-qr-video hidden" muted playsinline></video>
+            <div class="owner-qr-scanner-actions">
+                <button id="ownerQrCameraStart" class="primary-btn" type="button">Start camera</button>
+                <button id="ownerQrCameraStop" class="secondary-btn hidden" type="button">Stop camera</button>
+            </div>
+            <form id="ownerQrManualForm" class="owner-qr-manual-form">
+                <label for="ownerQrManualInput">Or enter the QR link/code</label>
+                <div class="owner-qr-scanner-actions">
+                    <input id="ownerQrManualInput" type="text" autocomplete="off" placeholder="Paste the ParkNav gate link or access code">
+                    <button class="secondary-btn" type="submit">Process scan</button>
+                </div>
+            </form>
+            <p class="owner-qr-note">Charges use the parking rate and round up to each started hour, with a one-hour minimum. Settlement is simulated in this prototype.</p>
+        </section>
+
+
+        <div class="two-column">
+
+            <!-- OWNER FORM -->
+
+            <section id="ownerRegistrationCard" class="card owner-form-card">
+
+                <div class="eyebrow">
+                    REGISTER PARKING
+                </div>
+
+                <h2>
+                    <span id="ownerFormTitle">Register a parking location</span>
+                </h2>
+
+
+                <form id="ownerForm">
+                    <input id="ownerParkingId" type="hidden" value="">
+
+                    <div class="form-grid">
+
+                        <label>
+                            Parking name
+
+                            <input
+                                id="ownerName"
+                                type="text"
+                                placeholder="Example: City Centre Parking"
+                                required>
+
+                        </label>
+
+
+                        <label>
+                            Parking type
+
+                            <select id="ownerType">
+
+                                <option>
+                                    Hotel
+                                </option>
+
+                                <option>
+                                    Dedicated parking lot
+                                </option>
+
+                                <option>
+                                    Commercial building
+                                </option>
+
+                                <option>
+                                    Residential / private
+                                </option>
+
+                                <option>
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </label>
+
+
+                        <label>
+                            Contact
+
+                            <input
+                                id="ownerContact"
+                                type="text"
+                                placeholder="Owner / authorised manager">
+
+                        </label>
+
+
+                        <label>
+                            Phone / email
+
+                            <input
+                                id="ownerContactInfo"
+                                type="text"
+                                placeholder="Contact details">
+
+                        </label>
+
+
+                        <label class="full">
+                            Parking address
+
+                            <input
+                                id="ownerAddress"
+                                type="text"
+                                placeholder="Full parking address"
+                                required>
+
+                        </label>
+
+
+                        <label>
+                            Car spaces
+
+                            <input
+                                id="ownerCars"
+                                type="number"
+                                min="0"
+                                value="20">
+
+                        </label>
+
+
+                        <label>
+                            Bike spaces
+
+                            <input
+                                id="ownerBikes"
+                                type="number"
+                                min="0"
+                                value="10">
+
+                        </label>
+
+
+                        <label>
+                            Car price / hour (less than ₹12)
+
+                            <input
+                                id="ownerCarPrice"
+                                type="number"
+                                min="0"
+                                max="11.99"
+                                step="0.01"
+                                value="5">
+
+                        </label>
+
+
+                        <label>
+                            Bike price / hour (less than ₹12)
+
+                            <input
+                                id="ownerBikePrice"
+                                type="number"
+                                min="0"
+                                max="11.99"
+                                step="0.01"
+                                value="3">
+
+                        </label>
+
+                        <label>
+                            EV charging price / hour (less than ₹12)
+
+                            <input
+                                id="ownerEvPrice"
+                                type="number"
+                                min="0"
+                                max="11.99"
+                                step="0.01"
+                                value="8">
+
+                        </label>
+
+                        <label class="full checkbox-label">
+                            <input
+                                id="ownerEvCharging"
+                                type="checkbox">
+                            EV charging is available at this parking area
+
+                        </label>
+
+                        <label class="full">
+                            EV charging bays
+
+                            <input
+                                id="ownerEvSpaces"
+                                type="number"
+                                min="0"
+                                step="1"
+                                value="0"
+                                disabled>
+
+                        </label>
+
+
+                        <label class="full">
+
+                            Google Maps parking location
+
+                            <input
+                                id="ownerMap"
+                                type="text"
+                                placeholder="Paste Google Maps location link">
+
+                        </label>
+
+                        <div class="full coordinate-fields">
+                            <p>To show this parking spot on the map, enter its coordinates or paste a Google Maps link that contains them. In Google Maps, right-click the lot and copy the coordinates.</p>
+                            <label>
+                                Latitude
+                                <input
+                                    id="ownerLatitude"
+                                    type="number"
+                                    min="-90"
+                                    max="90"
+                                    step="any"
+                                    placeholder="e.g. 18.5204">
+                            </label>
+                            <label>
+                                Longitude
+                                <input
+                                    id="ownerLongitude"
+                                    type="number"
+                                    min="-180"
+                                    max="180"
+                                    step="any"
+                                    placeholder="e.g. 73.8567">
+                            </label>
+                        </div>
+
+
+                        <!-- NEW GUIDE ME FIELDS -->
+
+                        <label>
+
+                            Parking entrance
+
+                            <input
+                                id="ownerEntrance"
+                                type="text"
+                                placeholder="Example: West Gate">
+
+                        </label>
+
+
+                        <label>
+
+                            Parking levels
+
+                            <input
+                                id="ownerLevels"
+                                type="text"
+                                placeholder="Example: B1, B2, B3">
+
+                        </label>
+
+
+                        <label class="full">
+
+                            Entrance instructions
+
+                            <textarea
+                                id="ownerEntranceInstructions"
+                                rows="3"
+                                placeholder="Example: Enter from the west ramp beside the hotel lobby."></textarea>
+
+                        </label>
+
+
+                        <label class="full">
+
+                            Parking layout
+
+                            <textarea
+                                id="ownerLayout"
+                                rows="3"
+                                placeholder="Example: B2 → Section C → Rows 10-30"></textarea>
+
+                        </label>
+
+
+                        <label class="full">
+
+                            Parking image URL
+
+                            <input
+                                id="ownerImage"
+                                type="text"
+                                placeholder="Optional image URL">
+
+                        </label>
+
+
+                        <label class="full">
+
+                            Features
+
+                            <input
+                                id="ownerFeatures"
+                                type="text"
+                                placeholder="CCTV, Covered, EV charging, Security">
+
+                        </label>
+
+
+                        <div class="full owner-form-note-box">
+                            <strong>Verification documents</strong>
+                            <span class="owner-form-note">
+                                File uploads are not enabled in this prototype.
+                                New locations are marked pending review.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="map-info">
+
+                        <div class="map-pin">
+                            ●
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Guide Me location
+                            </strong>
+
+                            <p>
+                                The Google Maps location is used
+                                as the destination when a driver
+                                taps Guide Me.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="owner-form-actions">
+                        <button
+                            id="ownerCancelEdit"
+                            type="button"
+                            class="secondary-btn hidden">
+                            Cancel editing
+                        </button>
+                        <button
+                            id="ownerSubmitButton"
+                            type="submit"
+                            class="primary-btn full-width">
+                            Submit parking for verification
+                        </button>
+                    </div>
+
+                    <div
+                        id="ownerMsg"
+                        class="message">
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <!-- OWNER INFO -->
+
+            <section class="card">
+
+                <div class="eyebrow">
+                    OWNER SAFETY CHECKLIST
+                </div>
+
+                <h2>
+                    Before submitting
+                </h2>
+
+
+                <div class="checklist">
+
+                    <div>
+                        ✓ Registered owner / authorised operator
+                    </div>
+
+                    <div>
+                        ✓ Proof of ownership or authority
+                    </div>
+
+                    <div>
+                        ✓ Accurate map location
+                    </div>
+
+                    <div>
+                        ✓ Real capacity
+                    </div>
+
+                    <div>
+                        ✓ Transparent pricing
+                    </div>
+
+                    <div>
+                        ✓ Accurate entrance instructions
+                    </div>
+
+                    <div>
+                        ✓ Clear internal parking layout
+                    </div>
+
+                </div>
+
+
+            </section>
+
+        </div>
+
+    </section>
+
+
+    </main>
+
+
+    <!-- ================================================= -->
+    <!-- AUTH MODAL -->
+    <!-- ================================================= -->
+
+    <div
+        id="authModal"
+        class="modal hidden">
+
+        <div class="modal-card">
+
+            <button
+                id="closeModal"
+                class="modal-close">
+                ×
+            </button>
+
+
+            <div class="eyebrow">
+                ACCOUNT
+            </div>
+
+            <h2>
+                Smart Parking Login
+            </h2>
+
+
+            <div class="auth-tabs">
+
+                <button
+                    id="loginTab"
+                    class="auth-tab active">
+
+                    Login
+
+                </button>
+
+
+                <button
+                    id="registerTab"
+                    class="auth-tab">
+
+                    Register
+
+                </button>
+
+            </div>
+
+            <div id="authRecoveryLink">
+                <button
+                    id="forgotPasswordButton"
+                    class="auth-link"
+                    type="button">
+
+                    Forgot password?
+
+                </button>
+            </div>
+
+            <!-- LOGIN -->
+
+            <form id="loginForm">
+
+                <label>
+                    Email
+
+                    <input
+                        id="loginEmail"
+                        type="email"
+                        required>
+
+                </label>
+
+
+                <label>
+                    Password
+
+                    <input
+                        id="loginPassword"
+                        type="password"
+                        required>
+
+                </label>
+
+
+                <button
+                    class="primary-btn full-width"
+                    type="submit">
+
+                    Login
+
+                </button>
+
+            </form>
+
+
+            <form
+                id="passwordResetRequestForm"
+                class="hidden">
+
+                <p class="small-note">
+                    Enter your account email and we will send a 6-digit reset code.
+                </p>
+
+                <label>
+                    Email
+
+                    <input
+                        id="resetEmail"
+                        type="email"
+                        autocomplete="email"
+                        required>
+
+                </label>
+
+                <button
+                    class="primary-btn full-width"
+                    type="submit">
+
+                    Send reset code
+
+                </button>
+
+                <button
+                    id="backToLoginFromReset"
+                    class="auth-link"
+                    type="button">
+
+                    Back to login
+
+                </button>
+
+            </form>
+
+
+            <form
+                id="passwordResetConfirmForm"
+                class="hidden">
+
+                <p class="small-note">
+                    Enter the code sent to your email and choose a new password.
+                </p>
+
+                <label>
+                    Email
+
+                    <input
+                        id="resetConfirmEmail"
+                        type="email"
+                        autocomplete="email"
+                        readonly
+                        required>
+
+                </label>
+
+                <label>
+                    6-digit reset code
+
+                    <input
+                        id="resetOtp"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        required>
+
+                </label>
+
+                <label>
+                    New password
+
+                    <input
+                        id="resetNewPassword"
+                        type="password"
+                        minlength="6"
+                        autocomplete="new-password"
+                        required>
+
+                </label>
+
+                <button
+                    class="primary-btn full-width"
+                    type="submit">
+
+                    Reset password
+
+                </button>
+
+                <button
+                    id="backToRequestFromConfirm"
+                    class="auth-link"
+                    type="button">
+
+                    Request another code
+
+                </button>
+
+            </form>
+
+
+            <!-- REGISTER -->
+
+            <form
+                id="registerForm"
+                class="hidden">
+
+                <label>
+                    Full name
+
+                    <input
+                        id="registerName"
+                        type="text"
+                        required>
+
+                </label>
+
+
+                <label>
+                    Email
+
+                    <input
+                        id="registerEmail"
+                        type="email"
+                        required>
+
+                </label>
+
+
+                <label>
+                    Password
+
+                    <input
+                        id="registerPassword"
+                        type="password"
+                        minlength="6"
+                        required>
+
+                </label>
+
+
+                <label>
+                    Account type
+
+                    <select id="registerRole">
+
+                        <option value="driver">
+                            Car owner
+                        </option>
+
+                        <option value="owner">
+                            Parking owner
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <label id="vehicleField">
+
+                    Registered vehicle number
+
+                    <input
+                        id="registerVehicle"
+                        type="text"
+                        placeholder="MH12AB1234">
+
+                </label>
+
+
+                <button
+                    class="primary-btn full-width"
+                    type="submit">
+
+                    Create account
+
+                </button>
+
+
+                <p class="small-note">
+                    Government verification is represented
+                    as an approval workflow in this prototype.
+                    Production deployment should use authorised
+                    identity / vehicle verification services.
+                </p>
+
+            </form>
+
+
+            <div
+                id="authMessage"
+                class="message">
+            </div>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    defer>
+</script>
+<script
+    src="{{ url_for('static', filename='app.js') }}"
+    defer>
+</script>
+
+</body>
+
+</html>
